@@ -62,7 +62,9 @@ jobs:
       - name: Generate app icons from 1797247108112.png
         run: |
           if [ -f "1797247108112.png" ]; then
-            npx capacitor-assets generate --android --iconBackgroundColor '#0f766e' --iconBackgroundColorDark '#0e141b' --assetPath . --iconPath 1797247108112.png
+            mkdir -p assets
+            cp "1797247108112.png" assets/icon.png
+            npx capacitor-assets generate --android --iconBackgroundColor '#0f766e' --iconBackgroundColorDark '#0e141b'
           fi
           npx cap sync android
 
