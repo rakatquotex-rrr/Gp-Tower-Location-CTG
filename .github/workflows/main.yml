@@ -1,0 +1,81 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Prepare web app keeping original HTML untouched
+        run: |
+          mkdir -p www
+          cp "সাইট লিস্ট ও লোকেশন.html" www/index.html
+
+      - name: Setup Capacitor project
+        run: |
+          cat << 'EOF' > package.json
+          {
+            "name": "gp-tower-location-ctg",
+            "version": "1.0.0",
+            "private": true,
+            "devDependencies": {
+              "@capacitor/cli": "^6.0.0",
+              "@capacitor/core": "^6.0.0",
+              "@capacitor/android": "^6.0.0",
+              "@capacitor/assets": "^3.0.0"
+            }
+          }
+          EOF
+
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "com.rakatxain.gptowerctg",
+            "appName": "GP Tower Location CTG",
+            "webDir": "www",
+            "server": {
+              "androidScheme": "https"
+            }
+          }
+          EOF
+
+          npm install
+          npx cap add android
+
+      - name: Generate app icons from 1797247108112.png
+        run: |
+          if [ -f "1797247108112.png" ]; then
+            npx capacitor-assets generate --android --iconBackgroundColor '#0f766e' --iconBackgroundColorDark '#0e141b' --assetPath . --iconPath 1797247108112.png
+          fi
+          npx cap sync android
+
+      - name: Build Debug APK
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gp-tower-location-ctg-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          
